@@ -1,0 +1,14 @@
+---
+
+- name: Rendering {{template_qualified_name}} template
+  template: src={{template_qualified_name}}.yaml.j2 dest={{workspace}}/{{template}}
+  tags:
+    - template
+    - deploy
+    - create_changeset
+    - upload_template
+
+- include: roles/upload-template-s3/tasks/upload-template-to-s3.yaml
+  when: stack_state == "present"
+
+- include: roles/deploy-cf-template/tasks/main.yaml

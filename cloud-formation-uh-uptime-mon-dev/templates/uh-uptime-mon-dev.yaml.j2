@@ -1,0 +1,829 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: 'AWS::LanguageExtensions'
+Description: 'CXone uh-uptime-dev stack'
+
+Parameters:
+  VPCCIDR:
+    Type: String
+    Default: 10.0.0.0/16
+    Description: CIDR block for the VPC
+  PublicSubnetCIDR:
+    Type: String
+    Default: 10.0.1.0/24
+    Description: CIDR block for the public subnet
+  PrivateSubnetCIDR:
+    Type: String
+    Default: 10.0.2.0/24
+    Description: CIDR block for the private subnet
+  DomainName:
+    Type: String
+    Default: service.nicecxone-dev.com
+    Description: Base domain name for private DNS
+  AssociatedStack:
+    Type: String
+    Default: {{profile}}
+    Description: The stack name of the top stack.
+  AssociatedStackPrefix:
+    Type: String
+    Default: {{stack_prefix}}
+    Description: The stack name of the uptime monitor stack.
+
+Mappings:
+  Environments:
+    dev-mon-global:
+      AvailabilityZone: us-west-2a
+      SourceBucket: uptime-data-primary
+      DestinationBucket: uptime-data-secondary
+      GlobalDDB: service_registry_store
+      DependencyDDB: service_dependency_store
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+  
+    dev-de-mon-global:
+      AvailabilityZone: "eu-central-1a"
+      SourceBucket: "uptime-data-secondary"
+      DestinationBucket: "uptime-data-primary"
+      GlobalDDB: "service_registry_store_eu"
+      DependencyDDB: "service_dependency_store_eu"
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    test-mon-global:
+      AvailabilityZone: us-west-2a
+      SourceBucket: uptime-data-primary
+      DestinationBucket: uptime-data-secondary
+      GlobalDDB: service_registry_store
+      DependencyDDB: service_dependency_store
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    test-de-mon-global:
+      AvailabilityZone: "eu-central-1a"
+      SourceBucket: "uptime-data-secondary"
+      DestinationBucket: "uptime-data-primary"
+      GlobalDDB: "service_registry_store_eu"
+      DependencyDDB: "service_dependency_store_eu"
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    perf-mon-global:
+      AvailabilityZone: us-west-2a
+      SourceBucket: uptime-data-primary
+      DestinationBucket: uptime-data-secondary
+      GlobalDDB: service_registry_store
+      DependencyDDB: service_dependency_store
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    perf-de-mon-global:
+      AvailabilityZone: "eu-central-1a"
+      SourceBucket: "uptime-data-secondary"
+      DestinationBucket: "uptime-data-primary"
+      GlobalDDB: "service_registry_store_eu"
+      DependencyDDB: "service_dependency_store_eu"
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    staging-mon-global:
+      AvailabilityZone: us-west-2a
+      SourceBucket: uptime-data-primary
+      DestinationBucket: uptime-data-secondary
+      GlobalDDB: service_registry_store
+      DependencyDDB: service_dependency_store
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    staging-de-mon-global:
+      AvailabilityZone: "eu-central-1a"
+      SourceBucket: "uptime-data-secondary"
+      DestinationBucket: "uptime-data-primary"
+      GlobalDDB: "service_registry_store_eu"
+      DependencyDDB: "service_dependency_store_eu"
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    #Higher environments
+    prod-mon-global:
+      AvailabilityZone: us-west-2a
+      SourceBucket: uptime-data-primary
+      DestinationBucket: uptime-data-secondary
+      GlobalDDB: service_registry_store
+      DependencyDDB: service_dependency_store
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    prod-de-mon-global:
+      AvailabilityZone: "eu-central-1a"
+      SourceBucket: "uptime-data-secondary"
+      DestinationBucket: "uptime-data-primary"
+      GlobalDDB: "service_registry_store_eu"
+      DependencyDDB: "service_dependency_store_eu"
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    prod-frm-mon-global:
+      AvailabilityZone: us-west-2a
+      SourceBucket: uptime-data-primary
+      DestinationBucket: uptime-data-secondary
+      GlobalDDB: service_registry_store
+      DependencyDDB: service_dependency_store
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    prod-ausov1-mon-global:
+      AvailabilityZone: us-west-2a
+      SourceBucket: uptime-data-primary
+      DestinationBucket: uptime-data-secondary
+      GlobalDDB: service_registry_store
+      DependencyDDB: service_dependency_store
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    prod-eusov1-mon-global:
+      AvailabilityZone: us-west-2a
+      SourceBucket: uptime-data-primary
+      DestinationBucket: uptime-data-secondary
+      GlobalDDB: service_registry_store
+      DependencyDDB: service_dependency_store
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    prod-eusov1-ie-mon-global:
+      AvailabilityZone: us-west-2a
+      SourceBucket: uptime-data-primary
+      DestinationBucket: uptime-data-secondary
+      GlobalDDB: service_registry_store
+      DependencyDDB: service_dependency_store
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+    prod-uksov1-mon-global:
+      AvailabilityZone: us-west-2a
+      SourceBucket: uptime-data-primary
+      DestinationBucket: uptime-data-secondary
+      GlobalDDB: service_registry_store
+      DependencyDDB: service_dependency_store
+      QueuePolicyCrossAccount: arn:aws:iam::934137132601:role/dev-lambda-uh-usc-role
+
+Resources:
+  UptimeMonitorRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: {{profile}}-{{role_name}}-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+                - s3.amazonaws.com
+                - scheduler.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Policies:
+
+        - PolicyName: {{profile}}UptimeMonitorLambdaFnAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - lambda:GetFunction
+                  - lambda:InvokeFunction
+                  - lambda:CreateFunction
+                  - lambda:ListFunctions
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - lambda:CreateEventSourceMapping
+                Resource: "*"
+
+        - PolicyName: {{profile}}UptimeMonitorBasicExecutionAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents 
+                Resource: "*"
+
+        - PolicyName: {{profile}}UptimeMonitorSQSAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sqs:SendMessage
+                  - sqs:ReceiveMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:CreateQueue
+                  - sqs:DeleteMessage
+                  - sqs:DeleteQueue
+                Resource: "*"
+
+        - PolicyName: {{profile}}UptimeMonitorS3Access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObjectVersion
+                  - s3:ReplicateObject
+                  - s3:ReplicateDelete
+                  - s3:GetObjectVersionTagging
+                  - s3:CreateBucket
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:ListBucket
+                Resource: "*"
+
+        - PolicyName: {{profile}}UptimeMonitorSecretAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:CreateSecret
+                  - secretsmanager:GetSecretValue
+                  - secretsmanager:ListSecrets
+                  - secretsmanager:PutSecretValue
+                  - secretsmanager:UpdateSecret
+                  - secretsmanager:DeleteSecret
+                Resource: "*"
+
+        - PolicyName: {{profile}}ReplicationPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetReplicationConfiguration
+                  - s3:PutReplicationConfiguration
+                  - s3:ListAllMyBuckets
+                  - s3:ListBucket
+                Resource: !Sub 
+                  - arn:aws:s3:::${PrimaryBucket}
+                  - PrimaryBucket: !FindInMap 
+                    - Environments
+                    - !Ref "AssociatedStack"
+                    - SourceBucket
+                     
+              - Effect: Allow
+                Action:
+                  - s3:GetObjectVersion
+                  - s3:GetObjectVersionAcl
+                  - s3:GetObjectVersionTagging
+                Resource: !Sub 
+                - arn:aws:s3:::${PrimaryBucket}/*
+                - PrimaryBucket: !FindInMap 
+                    - Environments
+                    - !Ref "AssociatedStack"
+                    - SourceBucket
+              - Effect: Allow
+                Action:
+                  - s3:ReplicateObject
+                  - s3:ReplicateDelete
+                  - s3:ReplicateTags
+                Resource: !Sub 
+                - arn:aws:s3:::${SecondaryBucket}/*
+                - SecondaryBucket: !FindInMap 
+                    - Environments
+                    - !Ref "AssociatedStack"
+                    - DestinationBucket
+
+        - PolicyName: {{profile}}AllowPassReplicationRole
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/*-{{role_name}}-role
+
+        - PolicyName: {{profile}}UptimeMonitorNetworkAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ec2:CreateNetworkInterface
+                  - ec2:DescribeNetworkInterfaces
+                  - ec2:DeleteNetworkInterface
+                Resource: "*"
+          
+        - PolicyName: {{profile}}UptimeMonitorDDBAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - "dynamodb:UpdateItem"
+                  - "dynamodb:Scan"
+                  - "dynamodb:PutItem"
+                  - "dynamodb:GetItem"
+                Resource: "*"
+        
+  UptimeVPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref VPCCIDR
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: {{CommonTags}}
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: {{CommonTags}}
+
+  AttachGateway:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref UptimeVPC
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicUptimeSubnet:
+    Type: AWS::EC2::Subnet 
+    Properties:
+      VpcId: !Ref UptimeVPC
+      CidrBlock: !Ref PublicSubnetCIDR
+      MapPublicIpOnLaunch: true
+      AvailabilityZone: !FindInMap
+        - Environments
+        - !Ref "AssociatedStack"
+        - AvailabilityZone
+      Tags: {{CommonTags}} 
+
+  PublicUptimeRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref UptimeVPC
+      Tags: {{ CommonTags }} 
+
+  PublicUptimeRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PublicUptimeRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicUptimeRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicUptimeSubnet
+      RouteTableId: !Ref PublicUptimeRouteTable
+
+  ElasticIP:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      Tags: {{ CommonTags }}
+
+  NATGateway:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !GetAtt ElasticIP.AllocationId
+      SubnetId: !Ref PublicUptimeSubnet
+      Tags: {{ CommonTags }}
+
+  PrivateUptimeSubnet:
+    Type: AWS::EC2::Subnet 
+    Properties:
+      VpcId: !Ref UptimeVPC
+      CidrBlock: !Ref PrivateSubnetCIDR
+      AvailabilityZone: !FindInMap
+        - Environments
+        - !Ref "AssociatedStack"
+        - AvailabilityZone
+      Tags: {{CommonTags}} 
+
+  PrivateUptimeRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref UptimeVPC
+      Tags: {{ CommonTags }}
+
+  PrivateUptimeRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateUptimeRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NATGateway
+
+  PrivateUptimeRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateUptimeSubnet
+      RouteTableId: !Ref PrivateUptimeRouteTable
+
+  UptimeDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: {{ dlq_name }}
+      VisibilityTimeout: {{ visibility_timeout }} # in seconds
+      Tags: {{ CommonTags }}
+
+  SourceQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: {{ sqs_name }}
+      Tags: {{ CommonTags }}
+      MessageRetentionPeriod: {{ message_retention_period }} # in seconds
+      VisibilityTimeout: {{ visibility_timeout }} # in secondss
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt UptimeDLQ.Arn
+        maxReceiveCount: {{ max_receive_count }} 
+
+  SourceQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues:
+        - !Ref SourceQueue
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !FindInMap
+                - Environments
+                - !Ref "AssociatedStack"
+                - QueuePolicyCrossAccount
+            Action: sqs:SendMessage
+            Resource: !GetAtt SourceQueue.Arn
+
+  S3Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !FindInMap 
+        - Environments
+        - !Ref "AssociatedStack"
+        - SourceBucket
+      AccessControl: Private
+      VersioningConfiguration:
+        Status: Enabled
+
+  ServiceRegistryStore:
+    Type: 'AWS::DynamoDB::GlobalTable'
+    Properties:
+      TableName: !FindInMap
+        - Environments
+        - !Ref "AssociatedStack"
+        - GlobalDDB
+      AttributeDefinitions:
+        - AttributeName: 'service_id'
+          AttributeType: 'S'
+        - AttributeName: 'service_name'
+          AttributeType: 'S'
+      KeySchema:
+        - AttributeName: 'service_id'
+          KeyType: 'HASH'
+        - AttributeName: 'service_name'
+          KeyType: 'RANGE'
+      BillingMode: PAY_PER_REQUEST
+      StreamSpecification:
+        StreamViewType: 'NEW_AND_OLD_IMAGES'
+      Replicas:
+        - Region: {{ db_replica_primary }}
+          PointInTimeRecoverySpecification:
+            PointInTimeRecoveryEnabled: true
+        - Region: {{ db_replica_secondary}}
+          PointInTimeRecoverySpecification:
+            PointInTimeRecoveryEnabled: true
+      GlobalSecondaryIndexes: 
+        - IndexName: 'ServiceNameIndex'
+          KeySchema:
+            - AttributeName: 'service_name'
+              KeyType: 'HASH'
+          Projection:
+            ProjectionType: 'ALL'
+        - IndexName: 'ServiceIdIndex'
+          KeySchema:
+            - AttributeName: 'service_id'
+              KeyType: 'HASH'
+          Projection:
+            ProjectionType: 'ALL'
+
+  ServiceDependencyStore:
+    Type: 'AWS::DynamoDB::GlobalTable'
+    Properties:
+      TableName: !FindInMap
+        - Environments
+        - !Ref "AssociatedStack"
+        - DependencyDDB
+      AttributeDefinitions:
+        - AttributeName: 'dependent_service_id'
+          AttributeType: 'S'
+        - AttributeName: 'service_id'
+          AttributeType: 'S'
+      KeySchema:
+        - AttributeName: 'dependent_service_id'
+          KeyType: 'HASH'
+        - AttributeName: 'service_id'
+          KeyType: 'RANGE'
+      BillingMode: PAY_PER_REQUEST
+      StreamSpecification:
+        StreamViewType: 'NEW_AND_OLD_IMAGES'
+      Replicas:
+        - Region: {{ db_replica_primary }}
+          PointInTimeRecoverySpecification:
+            PointInTimeRecoveryEnabled: true
+        - Region: {{ db_replica_secondary}}
+          PointInTimeRecoverySpecification:
+            PointInTimeRecoveryEnabled: true
+      GlobalSecondaryIndexes: 
+        - IndexName: 'DepServiceDepIdIndex'
+          KeySchema:
+            - AttributeName: 'dependent_service_id'
+              KeyType: 'HASH'
+          Projection:
+            ProjectionType: 'ALL'
+        - IndexName: 'DepServiceIdIndex'
+          KeySchema:
+            - AttributeName: 'service_id'
+              KeyType: 'HASH'
+          Projection:
+            ProjectionType: 'ALL'
+
+  UptimeNLB:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: {{stack_prefix}}-uptime-nlb
+      Scheme: internet-facing
+      Type: network
+      Subnets:
+        - !Ref PublicUptimeSubnet
+      LoadBalancerAttributes:
+        - Key: load_balancing.cross_zone.enabled
+          Value: true
+      Tags: {{ CommonTags }}   
+
+  NLBTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: {{stack_prefix}}-up-target
+      Port: {{ NLBPort }}
+      Protocol: {{ NLBProtocol }}
+      VpcId: !Ref UptimeVPC
+      TargetType: ip
+      HealthCheckEnabled: true
+      HealthCheckProtocol: {{ NLBProtocol }}
+      HealthCheckPort: {{ NLBPort }} 
+
+  NLBListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref UptimeNLB
+      Port: {{ NLBPort }}
+      Protocol: {{ NLBProtocol }}
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref NLBTargetGroup
+
+  
+  # VPC Endpoint Service for PrivateLink
+  VPCEndpointService:
+    Type: AWS::EC2::VPCEndpointService
+    Properties:
+      AcceptanceRequired: false
+      NetworkLoadBalancerArns:
+        - !Ref UptimeNLB
+      Tags: {{ CommonTags }}
+
+  VPCEndpointServicePermissions:
+    Type: AWS::EC2::VPCEndpointServicePermissions
+    Properties:
+      ServiceId: !Ref VPCEndpointService
+      AllowedPrincipals:
+        - '*'
+
+  OpenAPMLambdaSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow outbound HTTPS
+      VpcId: !Ref UptimeVPC
+      Tags: {{ CommonTags }}
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+
+  #SSM param to store all the name and arns
+  UptimeMonitorRoleSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/role/name"
+      Type: String
+      Value: !Ref UptimeMonitorRole
+      Description: "Role name for the uptime monitor"
+
+  UptimeMonitorRoleArnSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/role/arn"
+      Type: String
+      Value: !GetAtt UptimeMonitorRole.Arn
+      Description: "Role ARN for the uptime monitor"
+
+  UptimeMonitorSQSQueueSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/sqs/queue/url"
+      Type: String
+      Value: !Ref SourceQueue
+      Description: "SQS Queue URL for the uptime monitor"
+  
+  UptimeMonitorDLQSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/sqs/dlq/url"
+      Type: String
+      Value: !Ref UptimeDLQ
+      Description: "SQS Dead Letter Queue URL for the uptime monitor"
+
+  UptimeMonitorSQSQueueARNSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/sqs/queue/arn"
+      Type: String
+      Value: !GetAtt SourceQueue.Arn
+      Description: "SQS Queue ARN for the uptime monitor"
+
+  UptimeMonitorDLQARNSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/sqs/dlq/arn"
+      Type: String
+      Value: !GetAtt UptimeDLQ.Arn
+      Description: "SQS Dead Letter Queue ARN for the uptime monitor"
+
+  UptimeMonitorS3BucketSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/s3/bucket/name"
+      Type: String
+      Value: !FindInMap 
+        - Environments
+        - !Ref "AssociatedStack"
+        - SourceBucket
+      Description: "S3 Bucket name for the uptime monitor"
+
+  UptimeMonitorS3BucketArnSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/s3/bucket/arn"
+      Type: String
+      Value: !GetAtt S3Bucket.Arn
+      Description: "S3 Bucket ARN for the uptime monitor"
+
+  UptimeMonitorVPCIdSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/vpc/id"
+      Type: String
+      Value: !Ref UptimeVPC
+      Description: "VPC ID for the uptime monitor"
+
+  UptimeMonitorPublicSubnetIdSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/subnet/public/id"
+      Type: String
+      Value: !Ref PublicUptimeSubnet
+      Description: "Public Subnet ID for the uptime monitor"
+
+  UptimeMonitorPrivateSubnetIdSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/subnet/private/id"
+      Type: String
+      Value: !Ref PrivateUptimeSubnet
+      Description: "Private Subnet ID for the uptime monitor"
+
+  UptimeMonitorElasticIPSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/eip/id"
+      Type: String
+      Value: !Ref ElasticIP
+      Description: "Elastic IP for the uptime monitor"
+
+  UptimeMonitorNATGWSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/natgw/id"
+      Type: String
+      Value: !Ref NATGateway
+      Description: "NAT Gateway ID for the uptime monitor"
+
+  UptimeMonitorInternetGatewaySSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/internetgateway/id"
+      Type: String
+      Value: !Ref InternetGateway
+      Description: "Internet Gateway ID for the uptime monitor"
+
+  UptimeMonitorVPCEndpointServiceSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/vpc/endpoint/service"
+      Type: String
+      Value: !Ref VPCEndpointService
+      Description: "VPC Endpoint Service for the uptime monitor"
+
+  UptimeMonitorNLBSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/nlb/arn"
+      Type: String
+      Value: !Ref UptimeNLB
+      Description: "Network Load Balancer ARN for the uptime monitor"
+  
+  UptimeMonitorNLBTargetGroupSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/nlb/targetgroup/arn"
+      Type: String
+      Value: !Ref NLBTargetGroup
+      Description: "Network Load Balancer Target Group ARN for the uptime monitor"
+
+  UptimeMonitorSecurityGroupSSM:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub "/${AssociatedStack}/uptime/securitygroup/id"
+      Type: String
+      Value: !Ref OpenAPMLambdaSecurityGroup
+      Description: "Security Group ID for the uptime monitor"
+
+Outputs:
+  AssociatedStackId:
+    Description: "The stack name of the top stack."
+    Value: !Ref AssociatedStack
+
+  AssociatedStackPrefixId:
+    Description: "The stack name of the uptime monitor stack."
+    Value: !Ref AssociatedStackPrefix
+
+  UptimeMonitorRoleSSM:
+    Description: "The role ARN for the uptime monitor."
+    Value: !Ref UptimeMonitorRole
+
+  UptimeMonitorRoleArnSSM:
+    Description: "The role ARN for the uptime monitor."
+    Value: !GetAtt UptimeMonitorRole.Arn
+
+  UptimeMonitorSQSQueueSSM:
+    Description: "The SQS queue URL for the uptime monitor."
+    Value: !Ref SourceQueue
+
+  UptimeMonitorDLQSSM: 
+    Description: "The SQS dead letter queue URL for the uptime monitor."
+    Value: !Ref UptimeDLQ
+
+  UptimeMonitorSQSQueueARNSSM:
+    Description: "The SQS queue ARN for the uptime monitor."
+    Value: !GetAtt SourceQueue.Arn
+
+  UptimeMonitorDLQARNSSM: 
+    Description: "The SQS dead letter queue ARN for the uptime monitor."
+    Value: !GetAtt UptimeDLQ.Arn
+  
+  UptimeMonitorS3BucketSSM:
+    Description: "The S3 bucket name for the uptime monitor."
+    Value:  !FindInMap
+      - Environments
+      - !Ref "AssociatedStack"
+      - SourceBucket
+
+  UptimeMonitorS3BucketArnSSM:
+    Description: "The S3 bucket ARN for the uptime monitor."
+    Value: !GetAtt S3Bucket.Arn
+
+  UptimeMonitorVPCIdSSM: 
+    Description: "The VPC ID for the uptime monitor."
+    Value: !Ref  UptimeVPC
+
+  UptimeMonitorPublicSubnetIdSSM:
+    Description: "The public subnet ID for the uptime monitor."
+    Value: !Ref PublicUptimeSubnet
+
+  UptimeMonitorPrivateSubnetIdSSM: 
+    Description: "The private subnet ID for the uptime monitor."
+    Value: !Ref PrivateUptimeSubnet
+
+  UptimeMonitorElasticIPSSM:
+    Description: "The Elastic IP for the uptime monitor."
+    Value: !Ref ElasticIP
+
+  UptimeMonitorNATGWSSM: 
+    Description: "The NAT Gateway ID for the uptime monitor."
+    Value: !Ref NATGateway
+
+  UptimeMonitorInternetGatewaySSM:
+    Description: "The Internet Gateway ID for the uptime monitor."
+    Value: !Ref InternetGateway
+
+  UptimeMonitorVPCEndpointServiceSSM:
+    Description: "The VPC Endpoint Service for the uptime monitor."
+    Value: !Ref  VPCEndpointService
+
+  UptimeMonitorNLBSSM:
+    Description: "The Network Load Balancer ARN for the uptime monitor."
+    Value: !Ref UptimeNLB
+
+  UptimeMonitorNLBTargetGroupSSM:
+    Description: "The Network Load Balancer Target Group ARN for the uptime monitor."
+    Value: !Ref NLBTargetGroup
+
+  UptimeMonitorSecurityGroupSSM:
+    Description: "The Security Group ID for the uptime monitor."
+    Value: !Ref OpenAPMLambdaSecurityGroup

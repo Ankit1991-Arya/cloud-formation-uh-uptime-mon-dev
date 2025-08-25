@@ -1,0 +1,32 @@
+template_qualified_name: "uh-uptime-mon-dev"
+stack_prefix: "{{profile}}"
+stack_name:   "{{stack_prefix}}-{{template_qualified_name}}"
+s3_directory: "{{template_qualified_name}}"
+source_dir:   "{{workspace}}"
+template:     "{{stack_name}}-template-{{revision}}.yml"
+CommonTags:
+  - Key: Product
+    Value: Platform
+  - Key: Service
+    Value: UptimeEvaluationService
+  - Key: Repo
+    Value: https://github.com/nice-cxone/cloud-formation-uh-uptime-mon-dev
+  - Key: InfrastructureOwner
+    Value: S and C Platform / Security and Compliance_Earth@nice.com
+  - Key: ApplicationOwner
+    Value: S and C Platform / Security and Compliance_Earth@nice.com
+# Logging Configuration
+LogGroupArn: ""
+IAMRoleArn: ""
+# NLB Configuration
+NLBPort: 80
+NLBProtocol: "TCP" 
+role_name: "{{stack_prefix}}-uptime-mon"
+dlq_name: "{{stack_prefix}}-uptime-dlq"
+sqs_name: "{{stack_prefix}}-uptime-source-queue"
+message_retention_period: 60
+visibility_timeout: 130
+max_receive_count: 3
+db_replica_primary: "us-west-2"
+db_replica_secondary: "eu-central-1"
+
